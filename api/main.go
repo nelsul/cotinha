@@ -25,16 +25,17 @@ import (
 var migrationsFS embed.FS
 
 type Config struct {
-	Addr           string
-	DatabaseURL    string
-	PublicURL      string
-	StaticDir      string
-	CookieSecure   bool
-	SMTPHost       string
-	SMTPPort       string
-	SMTPUser       string
-	SMTPPass       string
-	MailFrom       string
+	Addr         string
+	DatabaseURL  string
+	PublicURL    string
+	StaticDir    string
+	CookieSecure bool
+	// The account service's internal API (accounts.go) and the token both sides share.
+	AccountsURL   string
+	AccountsToken string
+	// Where the account service reaches Cotinha (friend events, unfriend checks), on the
+	// Docker network only.
+	InternalAddr   string
 	S3Endpoint     string
 	S3AccessKey    string
 	S3SecretKey    string
@@ -58,11 +59,9 @@ func loadConfig() (Config, error) {
 		PublicURL:      strings.TrimRight(env("PUBLIC_URL", "http://localhost:5173"), "/"),
 		StaticDir:      os.Getenv("STATIC_DIR"),
 		CookieSecure:   env("COOKIE_SECURE", "false") == "true",
-		SMTPHost:       os.Getenv("SMTP_HOST"),
-		SMTPPort:       env("SMTP_PORT", "587"),
-		SMTPUser:       os.Getenv("SMTP_USER"),
-		SMTPPass:       os.Getenv("SMTP_PASS"),
-		MailFrom:       os.Getenv("MAIL_FROM"),
+		AccountsURL:    os.Getenv("ACCOUNTS_INTERNAL_URL"),
+		AccountsToken:  os.Getenv("ACCOUNTS_TOKEN"),
+		InternalAddr:   env("INTERNAL_ADDR", ":8081"),
 		S3Endpoint:     os.Getenv("S3_ENDPOINT"),
 		S3AccessKey:    os.Getenv("S3_ACCESS_KEY"),
 		S3SecretKey:    os.Getenv("S3_SECRET_KEY"),
@@ -74,6 +73,9 @@ func loadConfig() (Config, error) {
 	if c.DatabaseURL == "" {
 		return c, errors.New("DATABASE_URL is required")
 	}
+	if c.AccountsURL == "" || c.AccountsToken == "" {
+		return c, errNoAccounts
+	}
 	if c.S3Endpoint == "" || c.S3AccessKey == "" || c.S3SecretKey == "" {
 		return c, errors.New("S3_ENDPOINT, S3_ACCESS_KEY and S3_SECRET_KEY are required")
 	}
@@ -81,11 +83,12 @@ func loadConfig() (Config, error) {
 }
 
 type App struct {
-	cfg   Config
-	db    *pgxpool.Pool
-	store *Storage
-	mail  *Mailer
-	log   *slog.Logger
+	cfg      Config
+	db       *pgxpool.Pool
+	store    *Storage
+	accounts Accounts
+	links    linked
+	log      *slog.Logger
 }
 
 func main() {
@@ -118,17 +121,22 @@ func run(log *slog.Logger) error {
 		return fmt.Errorf("storage: %w", err)
 	}
 
-	app := &App{cfg: cfg, db: db, store: store, mail: NewMailer(cfg, log), log: log}
-	srv := &http.Server{
-		Addr:              cfg.Addr,
-		Handler:           app.routes(),
-		ReadHeaderTimeout: 10 * time.Second,
-	}
+	app := &App{cfg: cfg, db: db, store: store, accounts: newAccountsClient(cfg.AccountsURL, cfg.AccountsToken), log: log}
+	srv := &http.Server{Addr: cfg.Addr, Handler: app.routes(), ReadHeaderTimeout: 10 * time.Second}
+	internal := &http.Server{Addr: cfg.InternalAddr, Handler: app.internalRoutes(), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		_ = srv.Shutdown(shutdown)
+		_ = internal.Shutdown(shutdown)
+	}()
+	go func() {
+		log.Info("internal API listening", "addr", cfg.InternalAddr)
+		if err := internal.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Error("internal API", "err", err)
+			stop()
+		}
 	}()
 	log.Info("listening", "addr", cfg.Addr)
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -206,27 +214,17 @@ func (a *App) routes() http.Handler {
 	r.Route("/api", func(r chi.Router) {
 		r.Use(middleware.Logger)
 		r.Get("/health", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, map[string]string{"ok": "true"}) })
-		r.Post("/auth/request-code", a.handleRequestCode)
-		r.Post("/auth/verify", a.handleVerifyCode)
-		r.Post("/auth/logout", a.handleLogout)
+		r.Post("/session/forget", a.handleForgetSession)
 
 		r.Group(func(r chi.Router) {
 			r.Use(a.requireUser)
 			r.Get("/me", a.handleMe)
+			r.Post("/me/sync", a.handleSyncMe)
 			r.Patch("/me", a.handleUpdateMe)
-			r.Post("/me/avatar", a.handleUploadAvatar)
-			r.Get("/handles/available", a.handleHandleAvailable)
 
-			r.Get("/users/search", a.handleSearchUsers)
-			r.Get("/users/by-handle/{handle}", a.handleUserByHandle)
 			r.Get("/users/{id}/pix", a.handlePixCode)
 
 			r.Get("/friends", a.handleListFriends)
-			r.Delete("/friends/{id}", a.handleRemoveFriend)
-			r.Get("/friend-requests", a.handleListRequests)
-			r.Post("/friend-requests", a.handleSendRequest)
-			r.Post("/friend-requests/{id}/{action}", a.handleRequestAction)
-			r.Delete("/request-blocks/{id}", a.handleUnblock)
 
 			r.Get("/cotinhas", a.handleListCotinhas)
 			r.Post("/cotinhas", a.handleCreateCotinha)

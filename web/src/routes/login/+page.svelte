@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { api, ApiError, type Me } from '$lib/api';
+	import { accounts, api, ApiError, type Me } from '$lib/api';
 	import { session } from '$lib/session.svelte';
 
 	let step = $state<'email' | 'code'>('email');
@@ -20,7 +20,7 @@
 		busy = true;
 		error = '';
 		try {
-			await api.post('/auth/request-code', { email });
+			await accounts.post('/auth/request-code', { email, app: 'cotinha' });
 			step = 'code';
 		} catch (err) {
 			error = err instanceof ApiError ? err.message : 'Algo deu errado.';
@@ -34,7 +34,10 @@
 		busy = true;
 		error = '';
 		try {
-			const me = await api.post<Me>('/auth/verify', { email, code });
+			// The account service logs you in to every nelsul.com app; Cotinha then links (or
+			// creates) your local profile.
+			await accounts.post('/auth/verify', { email, code });
+			const me = await api.post<Me>('/me/sync');
 			session.me = me;
 			session.loaded = true;
 			const next = safeNext();

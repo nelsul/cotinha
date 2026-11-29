@@ -13,7 +13,10 @@ import (
 
 type ctxKey int
 
-const userKey ctxKey = 1
+const (
+	userKey ctxKey = iota + 1
+	accountKey
+)
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
@@ -61,17 +64,10 @@ func pathID(w http.ResponseWriter, r *http.Request, name string) (string, bool) 
 
 func isNoRows(err error) bool { return errors.Is(err, pgx.ErrNoRows) }
 
-// orderedPair returns the two ids sorted, as stored in friendships.
+// orderedPair returns the two ids sorted (pair balances use it).
 func orderedPair(a, b string) (string, string) {
 	if a < b {
 		return a, b
 	}
 	return b, a
-}
-
-func (a *App) areFriends(ctx context.Context, x, y string) (bool, error) {
-	u1, u2 := orderedPair(x, y)
-	var ok bool
-	err := a.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM friendships WHERE user_a = $1 AND user_b = $2)`, u1, u2).Scan(&ok)
-	return ok, err
 }

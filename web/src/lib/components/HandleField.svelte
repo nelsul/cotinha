@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { api } from '$lib/api';
+	import { accounts } from '$lib/api';
 	import Icon from './Icon.svelte';
 
 	// `ok` is true only once the server confirmed the @ is valid and free (or already yours).
@@ -23,7 +23,7 @@
 		status = 'checking';
 		const t = setTimeout(async () => {
 			try {
-				const r = await api.get<{ handle: string; valid: boolean; available: boolean }>(
+				const r = await accounts.get<{ handle: string; valid: boolean; available: boolean }>(
 					`/handles/available?handle=${encodeURIComponent(h)}`
 				);
 				if (r.handle !== handle) return; // typed more meanwhile

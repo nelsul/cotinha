@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"sort"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -182,4 +183,12 @@ func insertPayment(ctx context.Context, tx pgx.Tx, payer, payee, method, status 
 		}
 	}
 	return id, nil
+}
+
+// sortByAbsNet orders balances with the biggest amounts first.
+func sortByAbsNet(list []BalanceOut) {
+	sort.SliceStable(list, func(i, j int) bool {
+		ai, aj := list[i].TheyOwe+list[i].IOwe, list[j].TheyOwe+list[j].IOwe
+		return ai > aj
+	})
 }

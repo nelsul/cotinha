@@ -12,7 +12,9 @@ Cotinha splits bills between friends: shared expenses ("cotinhas") split equally
 | `web/` | The app people use | SvelteKit 2 (static SPA), Svelte 5 runes, TypeScript |
 | `.github/workflows/` | `ci.yml` (`check`) and `deploy.yml` | GitHub Actions, deploy over SSH to Docker on a VPS |
 
-Key ideas: money is integer cents; a payment from A to B is spread over A's open shares in B's cotinhas (`payment_allocations`, oldest first); a payment is `pending` until the payee confirms it; `payments.method` is ready for `pix_auto`, `debit`, `credit` and `apple_pay`, but the app only creates `pix_manual` and `compensation` today. Notifications live in the app only; the only emails sent are login codes.
+Key ideas: money is integer cents; a payment from A to B is spread over A's open shares in B's cotinhas (`payment_allocations`, oldest first); a payment is `pending` until the payee confirms it; `payments.method` is ready for `pix_auto`, `debit`, `credit` and `apple_pay`, but the app only creates `pix_manual` and `compensation` today. Notifications live in the app only; Cotinha sends no email.
+
+**People come from the account service** ([nelsul/accounts](https://github.com/nelsul/accounts), accounts.nelsul.com), shared by every nelsul.com app: login, name, @, photo and friends live there. The app calls it from the browser (`accounts` in `web/src/lib/api.ts`); the API asks it who a session belongs to (`api/accounts.go`) and keeps a local `users` row per account (`account_id`, a copy of name, @ and photo, and the Pix key) for its own tables. The account service tells Cotinha about friend requests (they become notifications) and asks it before two people stop being friends (not while one owes the other).
 
 ## Rules
 
@@ -31,8 +33,9 @@ Key ideas: money is integer cents; a payment from A to B is spread over A's open
 
 ### Test locally first
 
-- Run changes against the local Docker Postgres and local S3 (`docker-compose.dev.yml`, `./dev.sh`, `npm run dev` in `web/`).
-- **Never send real emails while testing.** Without `SMTP_HOST` the login code is printed in the API's output.
+- Run changes locally: `docker compose -f accounts.dev.yml up -d --build` (the account service), `docker compose -f docker-compose.dev.yml up -d` (Postgres and S3), `./dev.sh`, `npm run dev` in `web/`. CONTRIBUTING.md → Run it locally has the details.
+- Test people Ana … Lia (`<handle>@example.test`) exist in the local account service. Act as one with the cookie `nelsul_session=tok-<handle>`; login codes are in `docker compose -f accounts.dev.yml logs accounts`. **Never send real emails while testing.**
+- Go tests use a fake account service (`api/accounts_test.go`). The ones that need a database run with `TEST_DATABASE_URL=postgres://cotinha:cotinha@127.0.0.1:5434/cotinha` and are skipped without it.
 - **Never run migrations or test writes against production.** Production applies `api/migrations/*.sql` by itself when the API starts. Add new numbered files; never edit one already on `main`.
 
 ### Language and look

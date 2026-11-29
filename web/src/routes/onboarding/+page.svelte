@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { api, ApiError, type Me } from '$lib/api';
+	import { accounts, api, ApiError, type Me } from '$lib/api';
 	import { session } from '$lib/session.svelte';
 	import HandleField from '$lib/components/HandleField.svelte';
 	import PixKeyFields from '$lib/components/PixKeyFields.svelte';
@@ -30,7 +30,10 @@
 		busy = true;
 		error = '';
 		try {
-			const me = await api.patch<Me>('/me', { name, handle, pix_key_type: kind, pix_key: key });
+			// Name and @ belong to the account (the same in every nelsul.com app); the Pix key stays here.
+			await accounts.patch('/me', { name, handle });
+			await api.patch<Me>('/me', { pix_key_type: kind, pix_key: key });
+			const me = await api.post<Me>('/me/sync');
 			session.me = me;
 			const n = page.url.searchParams.get('next') ?? '/';
 			await goto(n.startsWith('/') && !n.startsWith('//') ? n : '/', { replaceState: true });

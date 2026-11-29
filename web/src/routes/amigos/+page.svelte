@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { api, ApiError, type PublicUser, type Relation } from '$lib/api';
+	// Friends are the same in every nelsul.com app: requests and search go to the account
+	// service; the list comes from Cotinha because it carries the balances.
+	import { accounts, api, ApiError, type PublicUser, type Relation } from '$lib/api';
 	import { money, untilText } from '$lib/format';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Icon from '$lib/components/Icon.svelte';
@@ -24,7 +26,7 @@
 		try {
 			const [f, r] = await Promise.all([
 				api.get<typeof friends>('/friends'),
-				api.get<{ incoming: Req[]; outgoing: Req[]; blocks: typeof blocks }>('/friend-requests')
+				accounts.get<{ incoming: Req[]; outgoing: Req[]; blocks: typeof blocks }>('/friend-requests')
 			]);
 			friends = f;
 			({ incoming, outgoing, blocks } = r);
@@ -43,7 +45,7 @@
 		searching = true;
 		const t = setTimeout(async () => {
 			try {
-				results = await api.get<Found[]>(`/users/search?q=${encodeURIComponent(term)}`);
+				results = await accounts.get<Found[]>(`/users/search?q=${encodeURIComponent(term)}`);
 			} catch (e) {
 				error = (e as Error).message;
 			} finally {
@@ -55,7 +57,7 @@
 
 	async function add(u: Found) {
 		try {
-			const r = await api.post<{ relation: Relation }>('/friend-requests', { handle: u.handle });
+			const r = await accounts.post<{ relation: Relation }>('/friend-requests', { handle: u.handle });
 			u.relation = r.relation;
 			if (r.relation === 'friend') await load();
 		} catch (e) {
@@ -65,7 +67,7 @@
 
 	async function act(r: Req, action: 'accept' | 'decline' | 'block' | 'cancel') {
 		try {
-			await api.post(`/friend-requests/${r.id}/${action}`);
+			await accounts.post(`/friend-requests/${r.id}/${action}`);
 			await load();
 		} catch (e) {
 			error = (e as Error).message;
@@ -73,7 +75,7 @@
 	}
 
 	async function unblock(userId: string) {
-		await api.del(`/request-blocks/${userId}`).catch((e) => (error = e.message));
+		await accounts.del(`/request-blocks/${userId}`).catch((e) => (error = e.message));
 		await load();
 	}
 
