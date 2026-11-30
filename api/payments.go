@@ -15,7 +15,7 @@ type BalanceOut struct {
 func (a *App) userByID(ctx context.Context, id string) (PublicUser, error) {
 	var name string
 	var handle, avatar *string
-	err := a.db.QueryRow(ctx, `SELECT name, handle, avatar_key FROM users WHERE id = $1`, id).Scan(&name, &handle, &avatar)
+	err := a.db.QueryRow(ctx, `SELECT name, handle, avatar_url FROM users WHERE id = $1`, id).Scan(&name, &handle, &avatar)
 	return a.publicUser(ctx, id, name, handle, avatar), err
 }
 

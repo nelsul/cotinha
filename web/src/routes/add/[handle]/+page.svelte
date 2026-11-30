@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { api, ApiError, type PublicUser, type Relation } from '$lib/api';
+	import { accounts, ApiError, type PublicUser, type Relation } from '$lib/api';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Header from '$lib/components/Header.svelte';
 
@@ -10,7 +10,7 @@
 
 	async function load() {
 		try {
-			user = await api.get(`/users/by-handle/${encodeURIComponent(page.params.handle ?? '')}`);
+			user = await accounts.get(`/users/by-handle/${encodeURIComponent(page.params.handle ?? '')}`);
 		} catch (e) {
 			error = (e as Error).message;
 		}
@@ -21,7 +21,7 @@
 		if (!user) return;
 		busy = true;
 		try {
-			const r = await api.post<{ relation: Relation }>('/friend-requests', { handle: user.handle });
+			const r = await accounts.post<{ relation: Relation }>('/friend-requests', { handle: user.handle });
 			user.relation = r.relation;
 		} catch (e) {
 			error = e instanceof ApiError ? e.message : 'Algo deu errado.';

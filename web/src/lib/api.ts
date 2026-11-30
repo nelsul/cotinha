@@ -9,8 +9,19 @@ export class ApiError extends Error {
 	}
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-	const init: RequestInit = { method, credentials: 'same-origin', headers: {} };
+/**
+ * The account service: login, profile (name, @, photo) and friends, shared by every
+ * nelsul.com app (github.com/nelsul/accounts). In development it runs on :8092
+ * (accounts.dev.yml) next to this app.
+ */
+export function accountsURL(): string {
+	const h = location.hostname;
+	if (h === 'nelsul.com' || h.endsWith('.nelsul.com')) return 'https://accounts.nelsul.com';
+	return `${location.protocol}//${h}:8092`;
+}
+
+async function request<T>(method: string, path: string, body?: unknown, base = ''): Promise<T> {
+	const init: RequestInit = { method, credentials: base ? 'include' : 'same-origin', headers: {} };
 	if (body instanceof FormData) {
 		init.body = body;
 	} else if (body !== undefined) {
@@ -19,7 +30,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 	}
 	let res: Response;
 	try {
-		res = await fetch('/api' + path, init);
+		res = await fetch(base + '/api' + path, init);
 	} catch {
 		throw new ApiError(0, 'Sem conexão. Verifique a internet.');
 	}
@@ -27,7 +38,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 	if (!res.ok) {
 		// A session that expired mid-use goes back to login. The session check
 		// itself (/me) and the login pages handle 401 on their own.
-		if (res.status === 401 && path !== '/me' && !path.startsWith('/auth') && location.pathname !== '/login') {
+		if (res.status === 401 && !base && path !== '/me' && location.pathname !== '/login') {
 			location.href = '/login';
 		}
 		throw new ApiError(res.status, data.error ?? 'Algo deu errado.');
@@ -41,6 +52,14 @@ export const api = {
 	patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
 	put: <T>(path: string, body: unknown) => request<T>('PUT', path, body),
 	del: <T>(path: string) => request<T>('DELETE', path)
+};
+
+/** Calls to the account service, with the shared session cookie. */
+export const accounts = {
+	get: <T>(path: string) => request<T>('GET', path, undefined, accountsURL()),
+	post: <T>(path: string, body?: unknown) => request<T>('POST', path, body ?? {}, accountsURL()),
+	patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body, accountsURL()),
+	del: <T>(path: string) => request<T>('DELETE', path, undefined, accountsURL())
 };
 
 export interface PublicUser {

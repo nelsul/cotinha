@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { api, ApiError, type Me } from '$lib/api';
+	import { accounts, api, ApiError, type Me } from '$lib/api';
 	import { session } from '$lib/session.svelte';
 	import { appendImage } from '$lib/image';
 	import Avatar from '$lib/components/Avatar.svelte';
@@ -36,7 +36,9 @@
 		busy = true;
 		error = '';
 		try {
-			session.me = await api.patch<Me>('/me', { name, handle, pix_key_type: kind, pix_key: key });
+			if (name !== me.name || handle !== me.handle) await accounts.patch('/me', { name, handle });
+			await api.patch<Me>('/me', { pix_key_type: kind, pix_key: key });
+			session.me = await api.post<Me>('/me/sync');
 			editing = false;
 		} catch (err) {
 			error = err instanceof ApiError ? err.message : 'Algo deu errado.';
@@ -57,7 +59,8 @@
 		try {
 			const form = new FormData();
 			appendImage(form, blob, 'perfil');
-			session.me = await api.post<Me>('/me/avatar', form);
+			await accounts.post('/me/avatar', form);
+			session.me = await api.post<Me>('/me/sync');
 			picked = null;
 		} catch (err) {
 			error = err instanceof ApiError ? err.message : 'Não foi possível enviar a foto.';
@@ -67,7 +70,9 @@
 	}
 
 	async function logout() {
-		await api.post('/auth/logout').catch(() => {});
+		// Logs out of every nelsul.com app.
+		await api.post('/session/forget').catch(() => {});
+		await accounts.post('/auth/logout').catch(() => {});
 		location.href = '/login';
 	}
 </script>
