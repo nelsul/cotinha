@@ -43,6 +43,9 @@ type Config struct {
 	S3UseSSL       bool
 	S3Region       string
 	S3CreateBucket bool
+	// Games Night's internal API, which carries Cotinha's pushes to its phone apps
+	// (gamesnight.go). Empty: no pushes.
+	GamesNightURL string
 }
 
 func env(key, def string) string {
@@ -69,6 +72,7 @@ func loadConfig() (Config, error) {
 		S3UseSSL:       env("S3_USE_SSL", "true") == "true",
 		S3Region:       env("S3_REGION", "auto"),
 		S3CreateBucket: env("S3_CREATE_BUCKET", "false") == "true",
+		GamesNightURL:  os.Getenv("GAMESNIGHT_INTERNAL_URL"),
 	}
 	if c.DatabaseURL == "" {
 		return c, errors.New("DATABASE_URL is required")
@@ -89,6 +93,8 @@ type App struct {
 	accounts Accounts
 	links    linked
 	log      *slog.Logger
+	// pusher is nil when GAMESNIGHT_INTERNAL_URL is empty: no pushes.
+	pusher Pusher
 }
 
 func main() {
@@ -122,6 +128,12 @@ func run(log *slog.Logger) error {
 	}
 
 	app := &App{cfg: cfg, db: db, store: store, accounts: newAccountsClient(cfg.AccountsURL, cfg.AccountsToken), log: log}
+	if cfg.GamesNightURL != "" {
+		app.pusher = newGamesNightClient(cfg.GamesNightURL, cfg.AccountsToken)
+		go app.pushLoop(ctx)
+	} else {
+		log.Info("GAMESNIGHT_INTERNAL_URL not set: no pushes through the Games Night app")
+	}
 	srv := &http.Server{Addr: cfg.Addr, Handler: app.routes(), ReadHeaderTimeout: 10 * time.Second}
 	internal := &http.Server{Addr: cfg.InternalAddr, Handler: app.internalRoutes(), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
