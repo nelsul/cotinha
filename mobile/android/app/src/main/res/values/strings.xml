@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Cotinha</string>
+    <string name="title_activity_main">Cotinha</string>
+    <string name="package_name">com.nelsul.cotinha</string>
+    <string name="custom_url_scheme">com.nelsul.cotinha</string>
+    <string name="widget_wordmark" translatable="false">cotinha.</string>
+    <string name="widget_balance_label">Saldo</string>
+    <string name="widget_balance_description">Quanto você tem a receber e a pagar, e os pagamentos para conferir</string>
+    <!-- Sample content for the widget picker's preview (the app redraws real data over it). -->
+    <string name="widget_sample_label">Saldo geral</string>
+    <string name="widget_sample_amount">+ R$ 114,50</string>
+    <string name="widget_sample_note">A receber R$ 150,00 · A pagar R$ 35,50</string>
+    <string name="widget_sample_chip">1 para conferir</string>
+    <string name="widget_sample_person">Ana te deve R$ 90,00</string>
+    <!-- Launcher shortcuts (xml/shortcuts.xml). The short label is for tight spots, such as a shortcut pinned to the home screen. -->
+    <string name="shortcut_new_short">Nova cotinha</string>
+    <string name="shortcut_new_long">Nova cotinha</string>
+    <string name="shortcut_friend_short">Adicionar</string>
+    <string name="shortcut_friend_long">Adicionar amigo</string>
+    <string name="shortcut_notes_short">Notificações</string>
+    <string name="shortcut_notes_long">Notificações</string>
+</resources>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-pressing the app icon. Each opens a page through the deep link the widget uses (cotinha://nova is /nova), so
+     the site gets it as appUrlOpen. The same three as iOS's quick actions. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+	<shortcut
+		android:shortcutId="nova"
+		android:icon="@drawable/ic_shortcut_new"
+		android:shortcutShortLabel="@string/shortcut_new_short"
+		android:shortcutLongLabel="@string/shortcut_new_long">
+		<intent
+			android:action="android.intent.action.VIEW"
+			android:data="cotinha://nova"
+			android:targetClass="com.nelsul.cotinha.MainActivity"
+			android:targetPackage="com.nelsul.cotinha" />
+	</shortcut>
+	<shortcut
+		android:shortcutId="qr"
+		android:icon="@drawable/ic_shortcut_friend"
+		android:shortcutShortLabel="@string/shortcut_friend_short"
+		android:shortcutLongLabel="@string/shortcut_friend_long">
+		<intent
+			android:action="android.intent.action.VIEW"
+			android:data="cotinha://qr"
+			android:targetClass="com.nelsul.cotinha.MainActivity"
+			android:targetPackage="com.nelsul.cotinha" />
+	</shortcut>
+	<shortcut
+		android:shortcutId="notificacoes"
+		android:icon="@drawable/ic_shortcut_notes"
+		android:shortcutShortLabel="@string/shortcut_notes_short"
+		android:shortcutLongLabel="@string/shortcut_notes_long">
+		<intent
+			android:action="android.intent.action.VIEW"
+			android:data="cotinha://notificacoes"
+			android:targetClass="com.nelsul.cotinha.MainActivity"
+			android:targetPackage="com.nelsul.cotinha" />
+	</shortcut>
+</shortcuts>

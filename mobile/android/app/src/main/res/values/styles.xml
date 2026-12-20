@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- Dark only, like the site: its #0B0F0D sits behind the WebView, so nothing flashes white while it loads. -->
+	<style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
+		<item name="colorPrimary">@color/ct_lime</item>
+		<item name="colorPrimaryDark">@color/ct_bg</item>
+		<item name="colorAccent">@color/ct_lime</item>
+		<item name="android:windowBackground">@color/ct_bg</item>
+	</style>
+
+	<!-- BridgeActivity switches to this theme once the WebView is up. AppTheme's child, so the native pieces the site
+	     opens (the date picker, text handles) take the lime, not AppCompat's teal. -->
+	<style name="AppTheme.NoActionBar" parent="AppTheme">
+		<item name="windowActionBar">false</item>
+		<item name="windowNoTitle">true</item>
+		<item name="android:background">@null</item>
+		<item name="android:windowBackground">@color/ct_bg</item>
+	</style>
+
+	<!-- The launch screen Android draws itself: the ring and dot on the site's background. -->
+	<style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+		<item name="windowSplashScreenBackground">@color/ct_bg</item>
+		<item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+		<item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+	</style>
+</resources>

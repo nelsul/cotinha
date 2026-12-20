@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pt-BR">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="color-scheme" content="dark" />
+		<title>Cotinha</title>
+		<!-- Shown by Capacitor (server.errorPath) when the site can't load. It is served from the app, so it can't learn
+		     the site's address from its own location, and Android serves this one file and nothing next to it: every
+		     sync writes it into www/ with the address the build opens in place of the line below (capacitor.config.ts). -->
+		<script>
+			window.CT_SERVER_URL = 'https://cotinha.nelsul.com/'; // CT_SERVER_URL
+		</script>
+		<style>
+			html,
+			body {
+				margin: 0;
+				height: 100%;
+				background: #0b0f0d;
+				color: #f1f5f2;
+				font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+				-webkit-font-smoothing: antialiased;
+				-webkit-tap-highlight-color: transparent;
+			}
+			main {
+				box-sizing: border-box;
+				min-height: 100%;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				gap: 12px;
+				padding: calc(24px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px));
+				text-align: center;
+			}
+			svg {
+				width: 56px;
+				height: 56px;
+				color: #c6f432;
+				margin-bottom: 4px;
+			}
+			h1 {
+				margin: 0;
+				font-size: 26px;
+				font-weight: 800;
+			}
+			p {
+				margin: 0;
+				max-width: 300px;
+				color: #9aa8a0;
+				font-size: 16px;
+				line-height: 1.45;
+			}
+			button {
+				margin-top: 12px;
+				min-width: 220px;
+				height: 52px;
+				padding: 0 24px;
+				border: 0;
+				border-radius: 26px;
+				background: #c6f432;
+				color: #0b0f0d;
+				font: inherit;
+				font-size: 16px;
+				font-weight: 800;
+			}
+			button:active {
+				opacity: 0.8;
+			}
+			button:disabled {
+				opacity: 0.55;
+			}
+		</style>
+	</head>
+	<body>
+		<main>
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+				<path d="M2 8.8a15 15 0 0 1 4.2-2.7M9.6 5.1A15 15 0 0 1 22 8.8M5 12.5a10 10 0 0 1 4.6-2.4M14.4 10.3A10 10 0 0 1 19 12.5M8.5 16a5 5 0 0 1 7 0" />
+				<circle cx="12" cy="19.5" r="1" fill="currentColor" stroke="none" />
+				<path d="M3 3l18 18" />
+			</svg>
+			<h1>Sem conexão</h1>
+			<p>Não deu para abrir o Cotinha. Confira o Wi-Fi ou os dados móveis e tente de novo.</p>
+			<button id="retry" type="button">Tentar de novo</button>
+		</main>
+		<script>
+			// The app opened on this page: its launch screen goes now, as the site's first page makes it go.
+			try {
+				window.Capacitor.Plugins.SplashScreen.hide();
+			} catch (e) {
+				/* it goes by itself after a few seconds */
+			}
+
+			var button = document.getElementById('retry');
+			function retry() {
+				// Once at a time: a second location.replace would cancel the first ('online' and a tap together).
+				if (button.disabled) return;
+				button.disabled = true;
+				button.textContent = 'Abrindo…';
+				window.location.replace(window.CT_SERVER_URL);
+				// If it fails again Capacitor brings this page back; if it hangs, let the person try again.
+				setTimeout(function () {
+					button.disabled = false;
+					button.textContent = 'Tentar de novo';
+				}, 8000);
+			}
+			button.addEventListener('click', retry);
+			// Back online: try by itself.
+			window.addEventListener('online', retry);
+		</script>
+	</body>
+</html>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { refreshWidget } from '$lib/native';
 	import { api, type PublicUser } from '$lib/api';
 	import { firstName, money, shortDate } from '$lib/format';
 	import Avatar from '$lib/components/Avatar.svelte';
@@ -24,7 +25,10 @@
 		try {
 			notes = await api.get<Note[]>('/notifications');
 			// Opening the page reads everything; the list keeps showing what was new.
-			if (notes.some((n) => !n.read)) await api.post('/notifications/read');
+			if (notes.some((n) => !n.read)) {
+				await api.post('/notifications/read');
+				refreshWidget(); // the app icon's badge goes
+			}
 		} catch (e) {
 			error = (e as Error).message;
 		}

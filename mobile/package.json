@@ -1,0 +1,26 @@
+{
+  "name": "cotinha-mobile",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "ios": "cd ios/App && xcodegen generate && cd ../.. && cap sync ios",
+    "android": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/browser": "9.0.2",
+    "@capacitor/clipboard": "9.0.2",
+    "@capacitor/core": "9.2.0",
+    "@capacitor/haptics": "9.0.0",
+    "@capacitor/ios": "9.2.0",
+    "@capacitor/push-notifications": "9.0.2",
+    "@capacitor/share": "9.0.2",
+    "@capacitor/splash-screen": "9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.0",
+    "typescript": "5.9.3"
+  }
+}

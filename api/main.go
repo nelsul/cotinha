@@ -43,9 +43,15 @@ type Config struct {
 	S3UseSSL       bool
 	S3Region       string
 	S3CreateBucket bool
-	// Games Night's internal API, which carries Cotinha's pushes to its phone apps
-	// (gamesnight.go). Empty: no pushes.
+	// Games Night's internal API, which carries Cotinha's pushes to its phone apps for people
+	// without the Cotinha app (gamesnight.go). Empty: not that way.
 	GamesNightURL string
+	// The Cotinha apps' pushes (push.go): secrets, each side off without its own.
+	APNsKey, APNsKeyID, APNsTeamID string
+	FCMServiceAccount              string
+	// The files that let the apps open the site's links (apps.go). Not secrets.
+	AppleTeamID       string   // universal links (apple-app-site-association)
+	AndroidCertSHA256 []string // app links (assetlinks.json): the signing certificates' fingerprints
 }
 
 func env(key, def string) string {
@@ -73,6 +79,13 @@ func loadConfig() (Config, error) {
 		S3Region:       env("S3_REGION", "auto"),
 		S3CreateBucket: env("S3_CREATE_BUCKET", "false") == "true",
 		GamesNightURL:  os.Getenv("GAMESNIGHT_INTERNAL_URL"),
+
+		APNsKey:           os.Getenv("APNS_KEY"),
+		APNsKeyID:         strings.TrimSpace(os.Getenv("APNS_KEY_ID")),
+		APNsTeamID:        strings.TrimSpace(os.Getenv("APNS_TEAM_ID")),
+		FCMServiceAccount: os.Getenv("FCM_SERVICE_ACCOUNT"),
+		AppleTeamID:       strings.TrimSpace(os.Getenv("APPLE_TEAM_ID")),
+		AndroidCertSHA256: certList(os.Getenv("ANDROID_CERT_SHA256")),
 	}
 	if c.DatabaseURL == "" {
 		return c, errors.New("DATABASE_URL is required")
@@ -93,12 +106,23 @@ type App struct {
 	accounts Accounts
 	links    linked
 	log      *slog.Logger
-	// pusher is nil when GAMESNIGHT_INTERNAL_URL is empty: no pushes.
-	pusher Pusher
+	// phones pushes to the Cotinha apps; nil without APNs and FCM settings.
+	phones PhonePusher
+	// gamesNight carries pushes for people without the Cotinha app; nil without
+	// GAMESNIGHT_INTERNAL_URL.
+	gamesNight GamesNight
 }
 
 func main() {
 	log := slog.New(slog.NewTextHandler(os.Stdout, nil))
+	// `cotinha put-app <apk>`: puts the Android APK in the bucket (release.go), then exits.
+	if len(os.Args) > 1 && os.Args[1] == "put-app" {
+		if err := runPutApp(log, os.Args[2:]); err != nil {
+			log.Error("put-app", "err", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if err := run(log); err != nil {
 		log.Error("fatal", "err", err)
 		os.Exit(1)
@@ -128,11 +152,16 @@ func run(log *slog.Logger) error {
 	}
 
 	app := &App{cfg: cfg, db: db, store: store, accounts: newAccountsClient(cfg.AccountsURL, cfg.AccountsToken), log: log}
+	if p := newPhonePusher(cfg, log); p != nil {
+		app.phones = p
+	}
 	if cfg.GamesNightURL != "" {
-		app.pusher = newGamesNightClient(cfg.GamesNightURL, cfg.AccountsToken)
-		go app.pushLoop(ctx)
+		app.gamesNight = newGamesNightClient(cfg.GamesNightURL, cfg.AccountsToken)
 	} else {
 		log.Info("GAMESNIGHT_INTERNAL_URL not set: no pushes through the Games Night app")
+	}
+	if app.phones != nil || app.gamesNight != nil {
+		go app.pushLoop(ctx)
 	}
 	srv := &http.Server{Addr: cfg.Addr, Handler: app.routes(), ReadHeaderTimeout: 10 * time.Second}
 	internal := &http.Server{Addr: cfg.InternalAddr, Handler: app.internalRoutes(), ReadHeaderTimeout: 10 * time.Second}
@@ -223,16 +252,25 @@ func (a *App) routes() http.Handler {
 	r := chi.NewRouter()
 	r.Use(middleware.RealIP, middleware.Recoverer)
 
+	// The apps' link files (apps.go), before the web app's catch-all.
+	r.Get("/.well-known/apple-app-site-association", a.handleAppleAppSite)
+	r.Get("/.well-known/assetlinks.json", a.handleAssetLinks)
+
 	r.Route("/api", func(r chi.Router) {
 		r.Use(middleware.Logger)
 		r.Get("/health", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, map[string]string{"ok": "true"}) })
 		r.Post("/session/forget", a.handleForgetSession)
+		r.Get("/app/release", a.handleAppRelease)
+		r.Get("/app/android/{file}", a.handleAppFile)
 
 		r.Group(func(r chi.Router) {
 			r.Use(a.requireUser)
 			r.Get("/me", a.handleMe)
 			r.Post("/me/sync", a.handleSyncMe)
 			r.Patch("/me", a.handleUpdateMe)
+			r.Get("/me/widget", a.handleWidget)
+			r.Post("/me/devices", a.handleAddDevice)
+			r.Delete("/me/devices/{token}", a.handleRemoveDevice)
 
 			r.Get("/users/{id}/pix", a.handlePixCode)
 

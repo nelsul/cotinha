@@ -1,0 +1,12 @@
+{
+  "android": {
+    "version": "0.1.0",
+    "build": 1,
+    "url": "https://cotinha.nelsul.com/api/app/android/Cotinha-0.1.0-android.apk"
+  },
+  "ios": {
+    "version": "0.1.0",
+    "build": 1,
+    "url": "https://beta.itunes.apple.com/v1/app/6849898535"
+  }
+}

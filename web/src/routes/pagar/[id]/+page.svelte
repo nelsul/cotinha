@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { copyText, haptic, refreshWidget } from '$lib/native';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import QRCode from 'qrcode';
@@ -84,7 +85,7 @@
 
 	async function copy() {
 		if (!pix) return;
-		await navigator.clipboard.writeText(pix.payload);
+		if (!(await copyText(pix.payload))) return;
 		copied = true;
 		setTimeout(() => (copied = false), 2000);
 	}
@@ -102,6 +103,8 @@
 		compensating = true;
 		try {
 			await api.post(`/balances/${id}/compensate`);
+			haptic('success');
+			refreshWidget();
 			await load();
 		} catch (e) {
 			error = (e as Error).message;
@@ -121,6 +124,8 @@
 			if (cotinhaId) form.append('cotinha_id', cotinhaId);
 			if (receipt) appendImage(form, receipt.file, 'comprovante');
 			const res = await api.post<{ id: string }>('/payments', form);
+			haptic('success');
+			refreshWidget();
 			await goto(`/pagamento/${res.id}`, { replaceState: true });
 		} catch (e) {
 			error = e instanceof ApiError ? e.message : 'Algo deu errado.';

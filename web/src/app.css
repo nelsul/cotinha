@@ -269,3 +269,27 @@ textarea.input {
 	clip: rect(0 0 0 0);
 	white-space: nowrap;
 }
+
+/* In the app (mobile/): the page scrolls under the status bar, so a strip keeps the clock and
+   battery readable; and labels and buttons don't get selected by a long press, as in an app. */
+.statusbar {
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: env(safe-area-inset-top, 0px);
+	z-index: 60;
+	background: rgba(11, 15, 13, 0.72);
+	backdrop-filter: blur(14px);
+	-webkit-backdrop-filter: blur(14px);
+	pointer-events: none;
+}
+html.in-app :is(h1, h2, h3, h4, button, a, label, nav, summary, [role='button'], [role='tab']) {
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+html.in-app :is(input, textarea, [contenteditable='true']) {
+	-webkit-user-select: text;
+	user-select: text;
+}

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Capacitor's SplashScreen resource, for SplashScreen.show(): the ring and dot on the site's background. The plugin
+     finds it by name, so lint can't see it used. The launch screen itself is the system's, from AppTheme.NoActionBarLaunch. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:tools="http://schemas.android.com/tools"
+	tools:ignore="UnusedResources">
+	<item android:drawable="@color/ct_bg" />
+	<item android:gravity="center" android:width="160dp" android:height="160dp" android:drawable="@mipmap/ic_launcher_foreground" />
+</layer-list>

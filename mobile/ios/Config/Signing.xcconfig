@@ -1,0 +1,4 @@
+// The signing team lives only on the owner's Mac: Config/Local.xcconfig (git-ignored), with
+// DEVELOPMENT_TEAM = <team id>. Or pass DEVELOPMENT_TEAM=<team id> to xcodebuild. Simulator builds
+// don't need it.
+#include? "Local.xcconfig"

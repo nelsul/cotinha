@@ -1,0 +1,169 @@
+# The iOS project, generated with XcodeGen. App.xcodeproj is not in git: this file is the source of
+# truth, so people and agents edit text, never project.pbxproj. Paths here are relative to this folder.
+#
+# Generate it from App/ (App/project.yml includes this file), so App.xcodeproj lands where Capacitor's
+# CLI looks for it, and before `npx cap sync ios` (the CLI reads the deployment target from it):
+#   cd mobile/ios/App && xcodegen generate && cd ../.. && npx cap sync ios
+#
+# Capacitor still owns its own pieces: App/CapApp-SPM (the Swift package that brings Capacitor and the
+# npm plugins, rewritten by every sync), and App/App/public, capacitor.config.json and config.xml
+# (the web assets and config it copies in). Those three are optional below, so the project can be
+# generated on a fresh clone before the first sync.
+name: App
+options:
+  bundleIdPrefix: com.nelsul.cotinha
+  # The same floor as Games Night and Albums: older phones use the site, which does everything the app does.
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: pt-BR
+  xcodeVersion: "27.2"
+packages:
+  CapApp-SPM:
+    path: App/CapApp-SPM
+configFiles:
+  Debug: Config/Signing.xcconfig
+  Release: Config/Signing.xcconfig
+settings:
+  base:
+    # Capacitor and its plugins are Swift 5 code; the app's few files follow them.
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # The team is never in git: Config/Local.xcconfig (git-ignored) or DEVELOPMENT_TEAM=<id> on the
+    # xcodebuild command line.
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  App:
+    type: application
+    platform: iOS
+    sources:
+      - path: App/App
+        excludes: [public, public/**, capacitor.config.json, config.xml]
+      - path: App/App/public
+        type: folder
+        buildPhase: resources
+        optional: true
+      - path: App/App/capacitor.config.json
+        buildPhase: resources
+        optional: true
+      - path: App/App/config.xml
+        buildPhase: resources
+        optional: true
+      - path: Shared
+    dependencies:
+      - target: CotinhaWidgets
+      - package: CapApp-SPM
+        product: CapApp-SPM
+      - sdk: WidgetKit.framework
+    info:
+      path: App/App/Info.plist
+      properties:
+        CFBundleDevelopmentRegion: pt-BR
+        CFBundleDisplayName: Cotinha
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # cotinha://pagamento/<id> opens /pagamento/<id>: the widget and the quick actions link here.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.nelsul.cotinha
+            CFBundleURLSchemes: [cotinha]
+        ITSAppUsesNonExemptEncryption: false
+        LSRequiresIPhoneOS: true
+        # The site's photo inputs can open the camera (a receipt, a cotinha's photos, the profile photo).
+        NSCameraUsageDescription: Para fotografar comprovantes e fotos das cotinhas.
+        # A dev build may load the site from the Mac (CT_APP_URL, see mobile/README.md).
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        # Long-press the icon (SceneDelegate opens their page).
+        UIApplicationShortcutItems:
+          - UIApplicationShortcutItemType: com.nelsul.cotinha.nova
+            UIApplicationShortcutItemTitle: Nova cotinha
+            UIApplicationShortcutItemIconSymbolName: plus.circle
+          - UIApplicationShortcutItemType: com.nelsul.cotinha.qr
+            UIApplicationShortcutItemTitle: Adicionar amigo
+            UIApplicationShortcutItemIconSymbolName: qrcode
+          - UIApplicationShortcutItemType: com.nelsul.cotinha.notificacoes
+            UIApplicationShortcutItemTitle: Notificações
+            UIApplicationShortcutItemIconSymbolName: bell
+        # Capacitor's splash plugin opens this storyboard by name: it has to exist.
+        UILaunchStoryboardName: LaunchScreen
+        UIUserInterfaceStyle: Dark
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UIViewControllerBasedStatusBarAppearance: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # iPhone only, but the validator asks for every orientation on iPad unless the app requires
+        # full screen.
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+    # Push, the App Group the widget reads from, and universal links to the site. "development" here;
+    # the App Store export signs push as production.
+    entitlements:
+      path: App/App/App.entitlements
+      properties:
+        aps-environment: development
+        com.apple.security.application-groups: [group.com.nelsul.cotinha]
+        com.apple.developer.associated-domains: [applinks:cotinha.nelsul.com]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nelsul.cotinha
+        PRODUCT_NAME: App
+        # iPhone only; on an iPad it runs as the iPhone app.
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  CotinhaWidgets:
+    # The balance widget, on the home screen and the lock screen. Shared/ (the widget snapshot) is
+    # compiled into the app too.
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: CotinhaWidgets
+      - path: Shared
+    info:
+      path: CotinhaWidgets/Info.plist
+      properties:
+        CFBundleDevelopmentRegion: pt-BR
+        CFBundleDisplayName: Cotinha
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: CotinhaWidgets/CotinhaWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.nelsul.cotinha]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nelsul.cotinha.widgets
+        PRODUCT_NAME: CotinhaWidgets
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+  AppTests:
+    # The JSON contract's Swift side (Shared/): the server's widget snapshot decodes as the widget
+    # expects, and how it reads. Plus the app's few files that need no Capacitor.
+    # No host app: `xcodebuild test -scheme App`.
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: AppTests
+      - path: Shared
+      - path: App/App/CancelledNavigationFilter.swift
+      - path: App/App/AppPages.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nelsul.cotinha.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1"
+schemes:
+  App:
+    build:
+      targets:
+        App: all
+        AppTests: [test]
+    run:
+      config: Debug
+    test:
+      targets: [AppTests]
+    archive:
+      config: Release

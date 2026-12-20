@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { haptic, refreshWidget } from '$lib/native';
 	import { page } from '$app/state';
 	import { api, type Payment } from '$lib/api';
 	import { firstName, money, shortDate } from '$lib/format';
@@ -32,6 +33,8 @@
 		busy = true;
 		try {
 			p = await api.post<Payment>(`/payments/${id}/${action}`);
+			haptic(action === 'confirm' ? 'success' : 'warning');
+			refreshWidget();
 		} catch (e) {
 			error = (e as Error).message;
 		} finally {

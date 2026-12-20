@@ -44,6 +44,16 @@ jobs:
           S3_ACCESS_KEY: ${{ secrets.S3_ACCESS_KEY }}
           S3_SECRET_KEY: ${{ secrets.S3_SECRET_KEY }}
           S3_BUCKET: ${{ secrets.S3_BUCKET }}
+          # Optional, for the phone apps (mobile/): pushes through APNs (the team's .p8 key) and FCM
+          # (the Firebase service account JSON). Without them the API pushes through Games Night only.
+          APNS_KEY: ${{ secrets.APNS_KEY }}
+          APNS_KEY_ID: ${{ secrets.APNS_KEY_ID }}
+          APNS_TEAM_ID: ${{ secrets.APNS_TEAM_ID }}
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+          # Optional and not secret (both end up in public files): the Apple team id and the
+          # Android signing certificates' SHA-256 fingerprints (a comma list), for app links.
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
         run: |
           umask 077
           for v in POSTGRES_PASSWORD ACCOUNTS_TOKEN S3_ENDPOINT S3_ACCESS_KEY S3_SECRET_KEY S3_BUCKET; do
@@ -57,6 +67,14 @@ jobs:
             printf 'S3_ACCESS_KEY=%s\n' "$S3_ACCESS_KEY"
             printf 'S3_SECRET_KEY=%s\n' "$S3_SECRET_KEY"
             printf 'S3_BUCKET=%s\n' "$S3_BUCKET"
+            # The PEM on one line, its line breaks as \n (the API turns them back).
+            printf 'APNS_KEY=%s\n' "${APNS_KEY//$'\n'/\\n}"
+            printf 'APNS_KEY_ID=%s\n' "$APNS_KEY_ID"
+            printf 'APNS_TEAM_ID=%s\n' "$APNS_TEAM_ID"
+            # The JSON as base64, so it fits on one line (the API takes either).
+            printf 'FCM_SERVICE_ACCOUNT=%s\n' "$(printf '%s' "$FCM_SERVICE_ACCOUNT" | base64 -w0)"
+            printf 'APPLE_TEAM_ID=%s\n' "$APPLE_TEAM_ID"
+            printf 'ANDROID_CERT_SHA256=%s\n' "$ANDROID_CERT_SHA256"
           } > .env
 
       - name: Set up SSH (pinned host key)

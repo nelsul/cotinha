@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar icon: the ring and dot of the favicon, white (Android tints it). Favicon units, cropped to the mark. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+	android:width="24dp"
+	android:height="24dp"
+	android:viewportWidth="46"
+	android:viewportHeight="46">
+	<group android:translateX="-9" android:translateY="-9">
+		<path
+			android:pathData="M14,32 A18,18 0 1,0 50,32 A18,18 0 1,0 14,32"
+			android:strokeColor="#FFFFFFFF"
+			android:strokeWidth="7" />
+		<path android:fillColor="#FFFFFFFF" android:pathData="M40,45 A5,5 0 1,0 50,45 A5,5 0 1,0 40,45" />
+	</group>
+</vector>
