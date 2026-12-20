@@ -4,6 +4,7 @@
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Header from '$lib/components/Header.svelte';
 	import Icon from '$lib/components/Icon.svelte';
+	import { copyText, shareSheet } from '$lib/native';
 
 	const me = session.me!;
 	const link = `${location.origin}/add/${me.handle}`;
@@ -15,10 +16,8 @@
 
 	async function share() {
 		const text = `Me adiciona no Cotinha: @${me.handle}`;
-		if (navigator.share) {
-			await navigator.share({ title: 'Cotinha', text, url: link }).catch(() => {});
-		} else {
-			await navigator.clipboard.writeText(link);
+		// The app's share sheet, or the browser's; without either, the link is copied.
+		if ((await shareSheet({ title: 'Cotinha', text, url: link })) === 'unsupported' && (await copyText(link))) {
 			shared = 'Link copiado!';
 			setTimeout(() => (shared = ''), 2000);
 		}

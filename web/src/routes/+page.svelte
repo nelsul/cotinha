@@ -4,6 +4,8 @@
 	import { session } from '$lib/session.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Icon from '$lib/components/Icon.svelte';
+	import UpdateCard from '$lib/components/UpdateCard.svelte';
+	import { calmMoment } from '$lib/notify-ask.svelte';
 
 	let balances = $state<{ to_receive_cents: number; to_pay_cents: number; people: Balance[] } | null>(null);
 	let toConfirm = $state<Payment[]>([]);
@@ -19,11 +21,23 @@
 				api.get<CotinhaSummary[]>('/cotinhas?status=open')
 			]);
 			unread = (await api.get<{ unread: number }>('/notifications/unread')).unread;
+			error = '';
 		} catch (e) {
 			error = (e as Error).message;
 		}
 	}
 	load();
+
+	// Back on screen (the app or the tab coming back): what changed meanwhile shows.
+	function visible() {
+		if (document.visibilityState === 'visible') load();
+	}
+
+	// The home page, loaded and settled, is where the app may ask about notifications.
+	$effect(() => {
+		calmMoment(!!balances);
+		return () => calmMoment(false);
+	});
 
 	const net = $derived(balances ? balances.to_receive_cents - balances.to_pay_cents : 0);
 
@@ -34,6 +48,8 @@
 		return '';
 	}
 </script>
+
+<svelte:document onvisibilitychange={visible} />
 
 <main class="page">
 	<div class="top">
@@ -50,6 +66,8 @@
 	</div>
 
 	{#if error}<div class="error" role="alert">{error}</div>{/if}
+
+	<UpdateCard />
 
 	<section class="card balance" aria-label="Saldo geral">
 		<div class="muted" style="font-size: 14px">Saldo geral</div>

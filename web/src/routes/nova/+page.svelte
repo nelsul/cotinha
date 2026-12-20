@@ -4,6 +4,7 @@
 	import { clearDraft, loadDraft, saveDraft } from '$lib/draft';
 	import { money } from '$lib/format';
 	import { appendImage, compressImage } from '$lib/image';
+	import { haptic, refreshWidget } from '$lib/native';
 	import { session } from '$lib/session.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Header from '$lib/components/Header.svelte';
@@ -174,6 +175,8 @@
 				appendImage(form, p.file);
 				await api.post(`/cotinhas/${id}/photos`, form).catch(() => {});
 			}
+			haptic('success');
+			refreshWidget();
 			await goto(`/cotinha/${id}`, { replaceState: true });
 		} catch (err) {
 			error = err instanceof ApiError ? err.message : 'Algo deu errado.';

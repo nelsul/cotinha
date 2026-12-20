@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The site's palette (web/src/app.css, the "Roda" look): dark only, lime for what comes in, orange for what goes out. -->
+<resources>
+	<color name="ct_bg">#FF0B0F0D</color>
+	<color name="ct_lime">#FFC6F432</color>
+	<color name="ct_owe">#FFFB923C</color>
+	<color name="ct_text">#FFF1F5F2</color>
+	<color name="ct_muted">#FF9AA8A0</color>
+</resources>

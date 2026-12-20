@@ -1,0 +1,5 @@
+# The spec is ../project.yml. This stub only makes `xcodegen generate`, run here, write App.xcodeproj
+# in this folder, where Capacitor's CLI looks for it. (Generating from ../ with --project App gets
+# folder references such as public/ wrong.)
+include:
+  - path: ../project.yml

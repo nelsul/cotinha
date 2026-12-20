@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { accounts, api, ApiError, type Me } from '$lib/api';
 	import { session } from '$lib/session.svelte';
+	import { isApp } from '$lib/native';
 	import { appendImage } from '$lib/image';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import AvatarCropper from '$lib/components/AvatarCropper.svelte';
@@ -70,6 +71,8 @@
 	}
 
 	async function logout() {
+		// The app first, while the session still works: this phone stops getting pushes, the widget empties.
+		if (isApp()) await (await import('$lib/app-shell').catch(() => null))?.appSignOut();
 		// Logs out of every nelsul.com app.
 		await api.post('/session/forget').catch(() => {});
 		await accounts.post('/auth/logout').catch(() => {});

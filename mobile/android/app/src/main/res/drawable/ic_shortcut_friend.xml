@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A launcher shortcut's icon (xml/shortcuts.xml): the site's line icon in lime on its background. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+	android:width="48dp"
+	android:height="48dp"
+	android:viewportWidth="48"
+	android:viewportHeight="48">
+	<path android:fillColor="@color/ct_bg" android:pathData="M24,0a24,24 0 1,1 0,48a24,24 0 1,1 0,-48z" />
+	<group android:translateX="12" android:translateY="12">
+		<path
+			android:pathData="M15,8a4,4 0 1,1 -8,0a4,4 0 1,1 8,0M3,21v-1a7,7 0 0,1 12,-5M19,14v6M16,17h6"
+			android:strokeColor="@color/ct_lime"
+			android:strokeWidth="2.2"
+			android:strokeLineCap="round"
+			android:strokeLineJoin="round" />
+	</group>
+</vector>

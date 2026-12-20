@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Saldo": the wordmark, the overall balance, what comes in and goes out, payments to confirm, the biggest balance.
+     The texts here are the picker's preview; the app redraws them. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	android:id="@+id/root"
+	android:layout_width="match_parent"
+	android:layout_height="match_parent"
+	android:background="@drawable/widget_bg"
+	android:clipToOutline="true"
+	android:orientation="vertical"
+	android:padding="14dp">
+	<TextView
+		android:id="@+id/wordmark"
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:text="@string/widget_wordmark"
+		android:textColor="@color/ct_lime"
+		android:textSize="15sp"
+		android:textStyle="bold" />
+	<!-- Pushes the balance to the bottom (Space isn't allowed in a widget). -->
+	<FrameLayout
+		android:layout_width="match_parent"
+		android:layout_height="0dp"
+		android:layout_weight="1" />
+	<TextView
+		android:id="@+id/label"
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:text="@string/widget_sample_label"
+		android:textColor="@color/ct_muted"
+		android:textSize="12sp" />
+	<TextView
+		android:id="@+id/amount"
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:autoSizeMaxTextSize="24sp"
+		android:autoSizeMinTextSize="14sp"
+		android:autoSizeTextType="uniform"
+		android:maxLines="1"
+		android:text="@string/widget_sample_amount"
+		android:textColor="@color/ct_lime"
+		android:textSize="24sp"
+		android:textStyle="bold" />
+	<TextView
+		android:id="@+id/note"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:ellipsize="end"
+		android:maxLines="2"
+		android:text="@string/widget_sample_note"
+		android:textColor="@color/ct_muted"
+		android:textSize="11sp" />
+	<TextView
+		android:id="@+id/chip"
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:layout_marginTop="6dp"
+		android:background="@drawable/widget_chip"
+		android:paddingHorizontal="8dp"
+		android:paddingVertical="2dp"
+		android:text="@string/widget_sample_chip"
+		android:textColor="@color/ct_bg"
+		android:textSize="11sp"
+		android:textStyle="bold" />
+	<TextView
+		android:id="@+id/person"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_marginTop="4dp"
+		android:ellipsize="end"
+		android:maxLines="1"
+		android:text="@string/widget_sample_person"
+		android:textColor="@color/ct_text"
+		android:textSize="12sp"
+		android:textStyle="bold" />
+</LinearLayout>
